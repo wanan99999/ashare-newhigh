@@ -129,7 +129,7 @@
   // ---------------- 首页 ----------------
   let homeMonth = null;
   async function home() {
-    const d = IDX.latest, { D, V, cs } = await dayData(d);
+    const d = IDX.latest, { D, V, cs, st } = await dayData(d);
     const col = COL(), names = V.concepts, mk = D.mkt, nh = nhOf(D);
     const top = D.top[MODE] || [], t1 = top[0] && cs.get(top[0][0]);
     const g1 = D.gain[0] != null ? cs.get(D.gain[0]) : null;
@@ -140,8 +140,9 @@
     const L60 = IDX.days.slice(-60), k = DK();
     const avg20 = IDX.days.slice(-20).reduce((a, x) => a + x[k], 0) / Math.min(20, IDX.days.length);
     const prev = IDX.days.length > 1 ? IDX.days[IDX.days.length - 2][k] : null;
+    const tmx = Math.max(1, ...top.map(t => (cs.get(t[0]) || [])[col] || 0));
     const mini = (rows, f) => `<ol class="mini">${rows.map(f).join("")}</ol>`;
-    const topRows = mini(top, (t, i) => { const c = cs.get(t[0]); return `<li><a href="${cLink(d, names[t[0]])}"><span class="rk">${i + 1}</span><span class="nm">${esc(names[t[0]])}${tag(t)}</span><span class="v"><b class="num">${c[col]}</b> 只</span><span class="w num ${cls(c[4])}">${pct(c[4])}</span></a></li>`; });
+    const topRows = mini(top, (t, i) => { const c = cs.get(t[0]); return `<li><a href="${cLink(d, names[t[0]])}"><span class="rk">${i + 1}</span><span class="nm">${esc(names[t[0]])}${tag(t)}</span><span class="v"><span class="cb"><i style="width:${(c[col] / tmx * 100).toFixed(0)}%"></i></span><b class="num">${c[col]}</b> 只</span><span class="w num ${cls(c[4])}">${pct(c[4])}</span></a></li>`; });
     const gainRows = mini(D.gain, (id, i) => { const c = cs.get(id); return `<li><a href="${cLink(d, names[id])}"><span class="rk">${i + 1}</span><span class="nm">${esc(names[id])}<span class="sub">上涨 ${c[5]}/${c[1]}</span></span><span class="v">新高 ${c[col]}</span><span class="w num ${cls(c[4])}">${pct(c[4])}</span></a></li>`; });
     const hot = (D.hot[MODE] || []).slice(0, 5);
     const hotRows = mini(hot, (x, i) => { const c = x[0] >= 0 ? cs.get(x[0]) : null; return `<li><a href="${cLink(d, x[1])}"><span class="rk">${i + 1}</span><span class="nm">${esc(x[1])}</span><span class="v"><b class="num">${x[2]}</b> 次</span><span class="w num">今日 ${c ? c[col] : 0}</span></a></li>`; });
@@ -151,19 +152,28 @@
         <div class="hero-l">
           <div class="eyebrow"><span class="dot"></span>最新 · ${md(d)} ${wk(d)}${D.gen ? '<span class="badge gen">回补数据</span>' : ""}</div>
           <h1>${head}</h1>
-          <p class="dek">${dek}</p>
-          <div class="hero-act"><a class="btn" href="#/d/${d}">看当日完整日报 ›</a>${modeSeg()}</div>
+          <div class="hero-act">${modeSeg()}<a class="more-l" href="#/d/${d}">当日日报 ›</a></div>
         </div>
         <div class="hero-r">
           <div class="bignum"><span class="k">今日${MN()}</span><span class="num">${nh.length}</span><span class="s">${prev != null ? `昨日 ${prev} · ` : ""}近 20 日均 ${avg20.toFixed(0)}</span></div>
-          <div class="hero-kv">
-            <div><b class="num up">${mk.lu}</b><span>涨停</span></div>
-            <div><b class="num"><span class="up">${mk.up}</span>/<span class="dn">${mk.down}</span></b><span>涨 / 跌</span></div>
-            <div><b class="num ${cls(sh[1])}">${pct(sh[1])}</b><span>上证</span></div>
-            <div><b class="num ${cls(cy[1])}">${pct(cy[1])}</b><span>创业板</span></div>
-          </div>
+          <div class="h20" role="img" aria-label="近20个交易日${MN()}家数">${(() => { const r = IDX.days.slice(-20), mx = Math.max(1, ...r.map(x => x[k])); return r.map(x => `<i class="${x[0] === d ? "on" : ""}" style="height:${Math.max(4, x[k] / mx * 100).toFixed(0)}%" title="${md(x[0])}：${x[k]} 只"></i>`).join(""); })()}</div>
+          <div class="h20-a"><span>近 20 个交易日</span><span>今天</span></div>
+          <div class="hero-ctx"><span>${MN(MODE === "h" ? "w" : "h")} <b class="num">${MODE === "h" ? mk.nh250 : mk.nh}</b> 只</span><span>涨停 <b class="num">${mk.lu}</b> 家</span></div>
         </div>
       </section>
+
+      ${t1 ? (() => { const cid = top[0][0], inC = nh.filter(x => (V.map[x[0]] || []).includes(cid)).map(x => ({ x, s: st.get(x[0]) })).filter(o => o.s).sort((p, q) => q.x[3] - p.x[3] || q.s[3] - p.s[3]);
+        return `<section class="spot"><div class="spot-top"><span class="spot-k">今日领跑概念</span>${tag(top[0]) || ""}</div>
+        <h2 class="spot-n"><a href="${cLink(d, names[cid])}">${esc(names[cid])}</a></h2>
+        <div class="spot-m"><span><b class="num">${t1[col]}</b> 只创${MN()}</span><span>成分股 <b class="num">${t1[1]}</b> 只</span><span>加权涨跌 <b class="num ${cls(t1[4])}">${pct(t1[4])}</b></span></div>
+        <ol class="spot-s">${inC.slice(0, 6).map(o => `<li><span class="nm">${esc(o.s[1])}${o.s[5] & 1 ? '<span class="lu">涨停</span>' : ""}</span><span class="cd num">${o.x[0]}</span><span class="pc num ${cls(o.s[3])}">${pct(o.s[3])}</span><span class="sk">${o.x[3] > 1 ? `连续 <b class="num">${o.x[3]}</b> 天新高` : "首次新高"}</span></li>`).join("")}</ol>
+        <a class="spot-l" href="${cLink(d, names[cid])}">看这个概念的全部成分股 ›</a></section>`; })() : ""}
+
+      ${(() => { const r = IDX.days.slice(-10).reverse(), tk = TK(), cnt = {}; r.forEach(x => { if (x[tk]) cnt[x[tk]] = (cnt[x[tk]] || 0) + 1; }); const mx = Math.max(1, ...r.map(x => x[k]));
+        const rp = Object.entries(cnt).filter(e => e[1] > 1).sort((p, q) => q[1] - p[1]);
+        return `<section class="card relay"><div class="sec-h"><h2>领跑接力</h2><span class="sec-note">近 10 个交易日每天的第一热点</span></div>
+        <p class="relay-sum">${rp.length ? rp.map(e => `<b>${esc(e[0])}</b> 领跑 ${e[1]} 天`).join("，") + "，其余每天换一个。" : "10 天里每天的第一热点都不一样。"}</p>
+        <ol class="relay-l">${r.map(x => { const n = x[tk], c = n && cnt[n] > 1; return `<li class="${x[0] === d ? "on" : ""}"><a href="#/d/${x[0]}"><span class="dt num">${+x[0].slice(5, 7)}/${+x[0].slice(8, 10)}</span><span class="cn ${c ? "rep" : ""}">${n ? esc(n) : "—"}</span><span class="nb"><i style="width:${(x[k] / mx * 100).toFixed(0)}%"></i></span><span class="v num">${x[k]}<small>只</small></span></a></li>`; }).join("")}</ol></section>`; })()}
 
       <div class="grid3">
         <section class="card"><div class="sec-h"><h2>新高热点 前 5</h2><a class="more-l" href="#/d/${d}">日报 ›</a></div>${top.length ? topRows : '<div class="empty">今天没有</div>'}</section>
