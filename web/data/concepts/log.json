@@ -5,5 +5,28 @@
   "src": "concepts-first.xlsx",
   "n_stocks": 5581,
   "n_concepts": 1121
+ },
+ {
+  "date": "2026-12-10",
+  "uploaded": "2026-12-10 14:21",
+  "src": "concepts-20261210142105.xlsx",
+  "n_stocks": 5581,
+  "n_concepts": 1126,
+  "prev": "2026-11-27",
+  "added": [
+   "AI安全",
+   "小家电出海",
+   "打板非ST",
+   "抗量子密码",
+   "触板非ST",
+   "连板非ST"
+  ],
+  "removed": [
+   "密码学"
+  ],
+  "n_added": 6,
+  "n_removed": 1,
+  "stocks_added": 0,
+  "stocks_removed": 0
  }
 ]
